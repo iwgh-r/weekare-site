@@ -1,3 +1,3 @@
-const cacheName='weekare-shell-v25';
+const cacheName='weekare-shell-v26';
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(['./index.html','./app.js','./storage.js','./live-sync.js','./sync-config.js','./sidebar.js','./style.css','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png']))));
 self.addEventListener('fetch',event=>{if(!event.request.headers.has('Authorization')&&event.request.method==='GET'&&new URL(event.request.url).origin===self.location.origin)event.respondWith(fetch(event.request).catch(()=>caches.match(event.request.mode==='navigate'?'./index.html':event.request)))});

@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = device ? '1.7.2' : '1.7.1';
+const APP_VERSION = '1.7.3';
 const syncKey = 'weekare.sync.v1';
 let connection = JSON.parse(localStorage.getItem(syncKey) || 'null');
 let syncing = false, syncStatus = '';
