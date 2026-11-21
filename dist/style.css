@@ -18,6 +18,7 @@ img{display:block;max-width:100%}
 .hero h1{margin:0;font-size:clamp(2.55rem,4.6vw,4.55rem);line-height:1.16;letter-spacing:-.07em}
 .hero-copy p{max-width:29ch;margin:20px 0 25px;color:var(--muted);font-size:1.08rem;word-break:keep-all}
 .primary{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:9px;background:var(--accent);color:white;font-weight:750;min-height:46px;text-align:center}
+.download-actions{display:flex;flex-wrap:wrap;gap:8px}
 .primary:hover{background:#443495}
 .release{display:block;margin-top:10px;color:var(--muted);font-size:.8125rem}
 .preview{margin:0}
@@ -29,12 +30,12 @@ h3{margin:0;font-size:1.125rem}
 .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,3vw,42px)}
 .feature-grid article{padding-left:16px;border-left:2px solid #a695e2}
 .feature-grid p,.platform p,details p{margin:6px 0 0;color:var(--muted);word-break:keep-all}
-.platforms{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:12px}
+.platforms{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .platform{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:112px;padding:20px;background:white;border:1px solid var(--line);border-radius:12px}
 .platform .primary{font-size:.875rem;padding-inline:12px;flex:none}
 .support details{border-bottom:1px solid var(--line);max-width:720px;padding:12px 0}
 summary{cursor:pointer;font-weight:700;padding-block:4px}
 .contact{display:inline-block;color:var(--accent);font-weight:750;margin-top:20px}
 .site-footer{border-top:1px solid var(--line);font-size:.875rem;color:var(--muted)}
-@media(max-width:900px){.hero{grid-template-columns:1fr}.hero-copy p{max-width:43ch}.preview{max-width:760px}.platforms{grid-template-columns:1fr 1fr}.windows{grid-column:1/-1}}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.hero-copy p{max-width:43ch}.preview{max-width:760px}.platforms{grid-template-columns:1fr 1fr}}
 @media(max-width:570px){.wrap{width:calc(100% - 32px)}.nav{gap:8px}.brand{font-size:1.1rem;gap:6px}.brand img{width:29px;height:29px}.nav-links{gap:10px}.feature-grid,.platforms{grid-template-columns:1fr}.platform{padding:15px;min-height:84px}.windows{grid-column:auto}.preview figcaption{margin-top:7px}}
