@@ -4,6 +4,17 @@ let syncWake, observedRevision = null, liveServer = false, watching = null;
 let pendingSync = false, retryDelay = 1000, pairingBusy = false;
 let invitation = '', incomingLink = '';
 let baselineDb;
+let syncHealthy = false, pairedDevices = null, devicesNote = '';
+
+function deviceLabel() {
+  const ua = navigator.userAgent;
+  if(device) return 'Android 휴대폰';
+  if(/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints>1) return 'iPhone/iPad';
+  if(/Android/.test(ua)) return 'Android 브라우저';
+  if(/Windows/.test(ua)) return location.protocol==='file:' ? 'Windows PC' : 'Windows 브라우저';
+  if(/Macintosh/.test(ua)) return 'Mac';
+  return '웹 브라우저';
+}
 
 function baselineStore() {
   if (!baselineDb) baselineDb = new Promise((resolve,reject) => {
@@ -35,8 +46,50 @@ function disconnect() {
   clearTimeout(syncWake);
   watching?.abort();
   observedRevision = null;
-  liveServer = pendingSync = false;
-  invitation = syncStatus = '';
+  liveServer = pendingSync = syncHealthy = false;
+  pairedDevices = null;
+  invitation = syncStatus = devicesNote = '';
+}
+
+// The server removed this device's key, so the connection is no longer valid.
+function connectionLost() {
+  disconnect();
+  status('이 기기의 동기화 연결이 끊어졌습니다. 다시 연결하려면 다른 기기에서 초대 링크를 받으세요.');
+  if(screen==='백업 및 동기화') storagePanel();
+}
+
+async function loadDevices() {
+  const c = connection;
+  if(!c) return;
+  try {
+    const result = await requestSync(c.url,'POST',c.token,{action:'devices',name:deviceLabel()},undefined,AbortSignal.timeout(12000));
+    if(c!==connection) return;
+    if(!Array.isArray(result.devices)) throw Error('기기 목록을 받지 못했습니다.');
+    const now = Number(result.now) || Date.now();
+    pairedDevices = result.devices.map(d=>({...d,ago:Math.max(0,now-(Number(d.seen)||0))}));
+    devicesNote = '';
+  } catch(e) {
+    if(c!==connection) return;
+    if(e.status===401) return connectionLost();
+    pairedDevices = null;
+    devicesNote = e.status===400 ? '이 서버는 기기 목록을 지원하지 않습니다. 아래 버튼으로 이 기기의 연결만 해제할 수 있습니다.' : '기기 목록을 불러오지 못했습니다. '+e.message;
+  }
+  if(screen==='백업 및 동기화') storagePanel(false);
+}
+
+async function revokeDevice(id, current) {
+  const c = connection;
+  if(!c) return;
+  try {
+    await requestSync(c.url,'POST',c.token,{action:'revoke',device:id},undefined,AbortSignal.timeout(12000));
+  } catch(e) {
+    if(e.status===401) return connectionLost();
+    if(!current) { message('연결을 끊지 못했습니다. '+e.message); return; }
+  }
+  if(c!==connection) return;
+  if(current) { disconnect(); status('이 기기의 동기화 연결을 해제했습니다.'); storagePanel(); return; }
+  message('기기의 연결을 끊었습니다.');
+  loadDevices();
 }
 
 function status(text) {
@@ -81,7 +134,9 @@ async function requestSync(url,method,token,body,revision,signal) {
   if(!res.ok) {
     const errors = {401:'연결 정보를 확인하세요.',410:'사용했거나 만료된 초대입니다. 새 초대를 만들어 주세요.',
       413:'플래너가 서버의 저장 용량을 초과했습니다.',429:'잠시 후 다시 연결해 주세요.'};
-    throw Error(errors[res.status] || '동기화 서버 응답 오류 ('+res.status+')');
+    const error = Error(errors[res.status] || '동기화 서버 응답 오류 ('+res.status+')');
+    error.status = res.status;
+    throw error;
   }
   if(!res.headers.get('Content-Type')?.includes('application/json'))
     throw Error('이 주소에 동기화 서버가 연결되어 있지 않습니다.');
@@ -114,8 +169,9 @@ async function watch(c) {
         soon(0);
       }
     }
-  } catch {
+  } catch(e) {
     failed = true;
+    if(e.status===401 && c===connection) { if(watching===controller) watching=null; return connectionLost(); }
   } finally {
     if(watching===controller) watching=null;
     if(connection && !document.hidden) soon(failed?1000:0);
@@ -161,11 +217,18 @@ async function synchronize() {
     observedRevision=revision;
     liveServer=remote.live===true;
     retryDelay=1000;
+    const wasHealthy=syncHealthy;
+    syncHealthy=true;
     status('마지막 동기화 '+new Date().toLocaleTimeString('ko-KR'));
+    if(!wasHealthy && screen==='백업 및 동기화') storagePanel(false);
     if(liveServer) watch(c);
     else delay=8000;
   } catch(e) {
+    if(c===connection && e.status===401) { syncing=false; return connectionLost(); }
     if(c===connection) {
+      const wasHealthy=syncHealthy;
+      syncHealthy=false;
+      if(wasHealthy && screen==='백업 및 동기화') storagePanel(false);
       status('동기화 대기 · '+e.message);
       delay=retryDelay;
       retryDelay=Math.min(30000,retryDelay*2);
@@ -209,7 +272,7 @@ async function pairing(action) {
     if(action==='join') {
       const {url,code}=readInvite($('#join-link').value);
       if(!confirm(new URL(url).host+'의 플래너와 이 기기의 일정을 합칠까요?')) return;
-      const result=await requestSync(url,'POST',null,{action:'join',invite:code},undefined,AbortSignal.timeout(12000));
+      const result=await requestSync(url,'POST',null,{action:'join',invite:code,name:deviceLabel()},undefined,AbortSignal.timeout(12000));
       activateConnection(url,result.token);
     } else {
       const url=action==='custom'?syncUrl($('#server-url').value.trim()):await defaultUrl();
@@ -218,7 +281,7 @@ async function pairing(action) {
         await requestSync(url,'GET',existing,undefined,undefined,AbortSignal.timeout(12000));
         activateConnection(url,existing);
       } else {
-        const result=await requestSync(url,'POST',null,{action:'create'},undefined,AbortSignal.timeout(12000));
+        const result=await requestSync(url,'POST',null,{action:'create',name:deviceLabel()},undefined,AbortSignal.timeout(12000));
         activateConnection(url,result.token);
       }
     }

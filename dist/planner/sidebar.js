@@ -86,13 +86,15 @@ function sidebarSettings(){
   paint();
 }
 function itemCard(t,compact){
-  return '<article class="work-card '+(t.done?'finished':'')+'" draggable="true" data-id="'+esc(t.id)+'" tabindex="0" role="button"><button class="check" aria-label="완료 전환">'+(t.done?'✓':'')+'</button><div class="work-text"><strong>'+(priorityIndex(t)<3?flagIcon(priorityIndex(t)):'')+esc(t.title||'메모')+'</strong>'+(!compact&&t.note?'<p>'+esc(t.note)+'</p>':'')+'</div>'+(t.day==='later'?'':'<small>'+esc(short(date(t.day))+(t.time?' '+t.time:''))+'</small>')+'</article>';
+  return '<article class="work-card '+(t.done?'finished':'')+'" draggable="true" data-id="'+esc(t.id)+'" tabindex="0" role="button"><button class="check" aria-label="완료 전환">'+(t.done?'✓':'')+'</button><div class="work-text"><strong>'+(priorityIndex(t)<3?flagIcon(priorityIndex(t)):'')+ddayTag(t)+esc(t.title||'메모')+'</strong>'+(!compact&&t.note?'<p>'+esc(t.note)+'</p>':'')+'</div>'+(t.day==='later'?'':'<small>'+esc(short(date(t.day))+(t.time?' '+t.time:''))+'</small>')+'</article>';
 }
 function renderCollection(){
   const kanban=workspaceView==='tasks';
   const horizontal=$('.kanban-board')?.scrollLeft||0;
   const assigned=t=>[0,1,2,3].includes(t.quadrant)?t.quadrant:3;
-  const visible=data.tasks.filter(t=>!(t.done&&data.settings.hide));
+  const visible=data.tasks.filter(t=>calendarTaskVisible(t)&&!(t.done&&data.settings.hide));
+  // Tasks dated before today: hidden in the matrix, and gathered in their own column in the list.
+  const past=t=>t.day!=='later'&&t.day<today;
   function column(label,key,items,index){
     const attribute=kanban?'data-section':'data-quadrant';
     return '<section class="work-column" '+attribute+'="'+esc(key)+'" '+(!kanban?'style="--accent:'+sections[index][2]+'"':'')+'><div class="work-heading">'+(!kanban?'<b>'+sections[index][0]+'</b>':'')+'<strong>'+esc(label)+'</strong>'+(kanban?'<small>'+items.length+'</small>':'')+'<button data-add-item aria-label="'+esc(label)+'에 추가">＋</button></div><div class="work-items">'+items.map(t=>itemCard(t,!kanban)).join('')+(!items.length&&!kanban?'<span class="empty-quadrant">할 일이 없어요</span>':'')+'</div></section>';
@@ -100,10 +102,14 @@ function renderCollection(){
   $('#period').textContent=sideItems[workspaceView][0];$('#period').title='';$('#period').disabled=true;
   board.style.paddingTop='0';
   if(kanban){
-    const categories=[...new Set(['',...data.categories,...visible.map(t=>t.category||'')])];
-    board.innerHTML='<div class="kanban-board">'+categories.map((c,i)=>column(c||'미분류',c,visible.filter(t=>(t.category||'')===c),i)).join('')+'<div class="new-section"><button data-new-section>＋ 새로운 섹션</button></div></div>';
+    const current=visible.filter(t=>!past(t));
+    const categories=[...new Set(['',...data.categories,...current.map(t=>t.category||'')])];
+    // Unfinished first, then the most recent date first.
+    const earlier=visible.filter(past).sort((a,b)=>(a.done-b.done)||b.day.localeCompare(a.day)||(b.time||'').localeCompare(a.time||''));
+    const pastColumn=earlier.length?'<section class="work-column past-column" data-past><div class="work-heading"><strong>지난 일정</strong><small>'+earlier.length+'</small></div><div class="work-items">'+earlier.map(t=>itemCard(t,false)).join('')+'</div></section>':'';
+    board.innerHTML='<div class="kanban-board">'+categories.map((c,i)=>column(c||'미분류',c,current.filter(t=>(t.category||'')===c),i)).join('')+pastColumn+'<div class="new-section"><button data-new-section>＋ 새로운 섹션</button></div></div>';
     $('.kanban-board').scrollLeft=horizontal;
-  }else board.innerHTML='<div class="matrix-board">'+sections.map((s,i)=>column(s[1],i,visible.filter(t=>assigned(t)===i),i)).join('')+'</div>';
+  }else board.innerHTML='<div class="matrix-board">'+sections.map((s,i)=>column(s[1],i,visible.filter(t=>!past(t)&&assigned(t)===i),i)).join('')+'</div>';
 }
 function workGroup(el){return el.closest('[data-section],[data-quadrant]')}
 function assignment(el){return el.hasAttribute('data-section')?{category:el.dataset.section}:{quadrant:Number(el.dataset.quadrant)}}
@@ -125,7 +131,7 @@ board.addEventListener('click',e=>{
     dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
   }
 });
-board.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.work-card'))openTask(e.target.dataset.id)});
+board.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.work-card')){e.preventDefault();openTask(e.target.dataset.id)}});
 board.addEventListener('dragover',e=>{const target=workGroup(e.target);if(workspaceView&&target&&drag){e.preventDefault();board.querySelector('.drop-here')?.classList.remove('drop-here');target.classList.add('drop-here')}});
 board.addEventListener('drop',e=>{
   if(!workspaceView)return;const target=workGroup(e.target),id=e.dataTransfer.getData('text/plain'),t=byId(id);

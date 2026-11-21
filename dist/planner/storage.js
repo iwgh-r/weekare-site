@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = device ? '1.7.2' : '1.7.1';
 const syncKey = 'weekare.sync.v1';
 let connection = JSON.parse(localStorage.getItem(syncKey) || 'null');
 let syncing = false, syncStatus = '';
@@ -141,19 +141,37 @@ function combine(base,local,remote) {
       !base?.categories?.includes(category) || remote.categories.includes(category) && local.categories.includes(category)),name:base?pick(base.name,local.name,remote.name):remote.name};
 }
 
-function storagePanel(){
+function seenText(ms){
+  if(ms<3*60000)return '온라인';
+  if(ms<3600000)return Math.round(ms/60000)+'분 전 접속';
+  if(ms<86400000)return Math.round(ms/3600000)+'시간 전 접속';
+  return Math.round(ms/86400000)+'일 전 접속';
+}
+function devicesList(){
+  if(!pairedDevices)return (devicesNote?'<p class="storage-status">'+esc(devicesNote)+'</p>'+group(row('이 기기 연결 해제','disconnect')):'<p class="storage-status">연결된 기기를 불러오는 중…</p>');
+  const items=[...pairedDevices].sort((a,b)=>(b.current-a.current)||(a.ago-b.ago)).map(d=>
+    '<div class="setting device-row"><span>'+esc(d.name||'이름 없는 기기')+(d.current?' <small>(이 기기)</small>':'')+'<br><small>'+(d.current?(syncHealthy?'연결됨':'서버에 연결 중…'):esc(seenText(d.ago)))+'</small></span>'+
+    '<button type="button" class="device-revoke" data-revoke="'+esc(d.id)+'"'+(d.current?' data-current':'')+'>연결 끊기</button></div>');
+  return items.length?group(...items):'<p class="storage-status">연결된 기기가 없습니다.</p>';
+}
+function storagePanel(fetchDevices=true){
   screen='백업 및 동기화';layer.hidden=false;
-  const join='<form class="storage-form group" id="join-form"><label>다른 기기에서 받은 초대 링크<input id="join-link" required type="url" autocomplete="off" placeholder="초대 링크 붙여넣기" value="'+esc(incomingLink)+'"></label><button class="primary">이 기기 연결</button></form>';
+  const join='<form class="storage-form group" id="join-form"><label>다른 기기에서 받은 초대 링크<input id="join-link" required type="url" autocomplete="off" placeholder="초대 링크 붙여넣기" value="'+esc(incomingLink)+'"></label><button class="secondary">이 기기 연결</button></form>';
   const advanced='<details><summary>개인 서버 연결</summary><form class="storage-form group" id="custom-server"><label>서버 주소<input required type="url" id="server-url" placeholder="https://…"></label><label>기존 연결 키 (선택)<input type="password" id="server-token" autocomplete="off"></label><button class="primary">연결하고 일정 합치기</button></form></details>';
   const share=invitation?'<label class="storage-form">10분간 한 번 사용할 수 있는 초대 링크<input id="outgoing-link" readonly value="'+esc(invitation)+'"></label>'+group(row('링크 복사','copy-invite')):'';
-  const controls=connection?group(row('다른 기기 초대','invite'),row('지금 동기화','sync'),row('연결 해제','disconnect'))+share:
-    group(row('첫 기기에서 동기화 시작','create-sync'))+join+advanced;
-  layer.innerHTML='<aside role="dialog" aria-label="백업 및 동기화" class="panel"><div class="panelhead"><button class="back">‹</button><b>백업 및 동기화</b><button class="close">×</button></div>'+group(row('백업 파일 저장','backup'),row('백업에서 복원','restore'))+'<input hidden id="backup-file" type="file" accept=".json,application/json"><b>기기 간 동기화</b><p class="storage-status">'+(connection?'연결된 기기는 일정을 저장하면 자동으로 반영합니다.':'첫 기기에서 시작한 후 다른 기기에 초대 링크를 붙여넣으세요.')+'</p>'+controls+'<p class="storage-status" id="sync-status" role="status"></p></aside>';
+  const controls=connection?'<b>연결된 기기</b>'+devicesList()+group(row('다른 기기 초대','invite'),row('지금 동기화','sync'))+share:
+    '<button class="primary" data-action="create-sync">첫 기기에서 동기화 시작</button>'+join+advanced;
+  layer.innerHTML='<aside role="dialog" aria-label="백업 및 동기화" class="panel"><div class="panelhead"><button class="back">‹</button><b>백업 및 동기화</b><button class="close">×</button></div>'+group(row('백업 파일 저장','backup'),row('백업에서 복원','restore'))+'<input hidden id="backup-file" type="file" accept=".json,application/json"><b>기기 간 동기화</b><p class="storage-status">'+(connection?(syncHealthy?'연결됨 · 일정을 저장하면 연결된 기기에 자동으로 반영합니다.':'서버와 연결을 확인하는 중입니다. 연결되지 않으면 아래에 이유가 표시됩니다.'):'첫 기기에서 시작한 후 다른 기기에 초대 링크를 붙여넣으세요.')+'</p>'+controls+'<p class="storage-status" id="sync-status" role="status"></p></aside>';
   status(syncStatus);
   $('#backup-file').onchange=e=>restore(e.target.files[0]);
   $('.panel').onclick=async e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.matches('.back'))return panel('설정');
+    if(b.dataset.revoke){
+      const current=b.hasAttribute('data-current');
+      if(!confirm(current?'이 기기의 동기화 연결을 끊을까요? 이 기기의 일정은 그대로 남습니다.':'이 기기와의 동기화 연결을 끊을까요? 해당 기기는 더 이상 일정을 받지 않습니다.'))return;
+      b.disabled=true;return revokeDevice(b.dataset.revoke,current);
+    }
+    if(b.matches('.back'))return panel(entryFrom['백업 및 동기화']||'설정');
     if(b.matches('.close'))return close();
     switch(b.dataset.action){
       case 'backup': return backup();
@@ -167,6 +185,7 @@ function storagePanel(){
         catch{const field=$('#outgoing-link');field.focus();field.select();if(!document.execCommand('copy'))message('선택한 링크를 복사해 주세요.');}
     }
   };
+  if(connection&&fetchDevices)loadDevices();
   if(!connection){
     $('#join-form').onsubmit=e=>{e.preventDefault();pairing('join')};
     $('#custom-server').onsubmit=e=>{e.preventDefault();pairing('custom')};
