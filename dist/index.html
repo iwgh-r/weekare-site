@@ -40,7 +40,24 @@ body{letter-spacing:.052em}
 .download-menu[hidden]{display:none!important}.download-menu a{display:flex;align-items:center;gap:13px;padding:15px 13px;font-size:14px;font-weight:760;letter-spacing:.035em;border-radius:11px;color:#252925;white-space:nowrap}
 .download-menu a:hover,.download-menu a:focus-visible{background:#f5eef0}.download-menu a svg{height:20px;width:20px}.menu-arrow{margin-left:auto;color:#a0a6a0;font-weight:400;font-size:18px}@keyframes menuIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
 /* First screen: remain pinned while natural wheel / vertical touch scroll moves through 4 views. */
-.hero-scroll-track{position:relative;height:410svh;background:linear-gradient(120deg,#f7f6f2,#f0f0ed)}
+/* Keep the light on the sticky screen as the preview changes. */
+.hero-scroll-track{position:relative;height:410svh;background:#eee9e6}
+.hero-scroll-track .hero{
+  background:
+    radial-gradient(ellipse 46% 30% at 70% 100%,rgba(139,115,118,.18),transparent 85%),
+    radial-gradient(ellipse 49% 64% at 83% 29%,rgba(218,193,201,.58),transparent 88%),
+    radial-gradient(ellipse 65% 72% at 17% 18%,#fdfbf4 4%,rgba(253,251,244,.45) 55%,transparent 91%),
+    linear-gradient(146deg,#f8f5ee 16%,#f2eeea 59%,#e7e1df 100%);
+}
+@media(max-width:720px){
+  .hero-scroll-track .hero{
+    background:
+      radial-gradient(ellipse 82% 24% at 53% 93%,rgba(139,115,118,.14),transparent 87%),
+      radial-gradient(ellipse 85% 42% at 100% 48%,rgba(218,193,201,.46),transparent 90%),
+      radial-gradient(ellipse 80% 46% at 19% 22%,#fdfbf4,transparent 94%),
+      linear-gradient(152deg,#f8f5ee 12%,#f0ece8 63%,#eae3e2 100%);
+  }
+}
 .hero-scroll-track .hero{position:sticky;top:0;height:100svh!important;min-height:0!important;max-height:none;overflow:hidden}
 .hero-progress{display:block;position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(20,22,20,.12);z-index:10}
 .hero-progress span{display:block;height:100%;width:0%;background:var(--pink);will-change:width}
