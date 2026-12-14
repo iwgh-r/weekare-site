@@ -1,0 +1,245 @@
+
+/* ===== Weekare 생기 패치: 고른 강조색(--today)을 화면 곳곳에 은은하게 씁니다. 기존 규칙 뒤에 불러옵니다. ===== */
+:root{
+  --acc-soft:color-mix(in srgb,var(--today) 9%,transparent);
+  --acc-mid:color-mix(in srgb,var(--today) 20%,transparent);
+  --acc-line:color-mix(in srgb,var(--today) 42%,transparent);
+  --sat:#3f6fd8;--sun:#d64b5e;
+  --board-bg:#fbfbfa;--day-card:#fff;
+  --card-shadow:0 1px 2px #0000000a,0 0 0 1px #0000000b;
+  --card-lift:0 1px 2px #0000000a,0 0 0 1px #00000010,0 12px 24px -16px #00000038;
+  --spring:cubic-bezier(.3,1.55,.5,1)
+}
+html[data-theme=dark]{--sat:#7fa3f0;--sun:#f0808f;--board-bg:#151517;--day-card:#1c1c1f;--card-shadow:0 0 0 1px #ffffff0d;--card-lift:0 0 0 1px #ffffff17,0 12px 24px -16px #000000b0}
+
+/* 1. 주간 보드: 요일 칸을 배경에서 떠오른 카드로 */
+body:has(#board > .week){background:var(--board-bg)}
+.week{gap:clamp(6px,.55vw,10px)}
+.later{margin-top:clamp(6px,.55vw,10px)}
+.week > .day,.later > .pool{background:var(--day-card);border-radius:14px;box-shadow:var(--card-shadow);transition:box-shadow .22s ease,background-color .22s ease}
+.week > .day:hover,.later > .pool:hover{box-shadow:var(--card-lift)}
+.week > .day.over,.later > .pool.over{background:color-mix(in srgb,var(--today) 7%,var(--day-card));box-shadow:0 0 0 2px var(--acc-line)}
+
+/* 오늘: 강조색 테두리와 은은한 빛, '오늘'은 알약 배지로 */
+.week > .day.today{background:linear-gradient(to bottom,color-mix(in srgb,var(--today) 8%,#fff),#fff 55%);box-shadow:0 0 0 1.5px var(--acc-line),0 14px 28px -18px color-mix(in srgb,var(--today) 70%,transparent)}
+html[data-theme=dark] .week > .day.today{background:linear-gradient(to bottom,color-mix(in srgb,var(--today) 16%,#1c1c1f),#1c1c1f 55%)}
+.week > .day.today .heading span,html[data-theme=dark] .week > .day.today .heading span{background:var(--today);color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:0;line-height:1.35}
+
+/* 주말 요일 글자색: 토요일 파랑, 일요일 빨강 */
+.week > .day:nth-child(6):not(.today) .heading span{color:var(--sat)}
+.week > .day:nth-child(7):not(.today) .heading span{color:var(--sun)}
+
+/* 할 일 줄: 마우스를 올리면 살짝 물들고, 체크 상자는 둥글게 */
+.week .task,.later .task{padding:0 3px;border-radius:7px;transition:background-color .15s ease}
+.week .task:hover,.later .task:hover,.week .task:focus-visible,.later .task:focus-visible{background:var(--acc-soft)}
+.week .check i,.later .check i{border-radius:5px;border-color:#a3a39f;transition:background-color .18s ease,border-color .18s ease}
+.week .task:hover .check i,.later .task:hover .check i{border-color:var(--today)}
+.week .done .check i,.later .done .check i,html[data-theme=dark] .week .done .check i,html[data-theme=dark] .later .done .check i{background:var(--today);border-color:var(--today);color:#fff}
+/* 끝낸 일은 글자만 흐리게, 색 체크는 또렷하게 남겨 성취감이 보이게 */
+.week .task.done,.later .task.done{opacity:1}
+.week .done .label,.later .done .label{opacity:.42;text-decoration-color:var(--acc-line)}
+
+/* 빈 칸 안내: 오늘이 비어 있으면 한 줄 안내, 다른 날은 마우스를 올릴 때만 */
+.week .lines:empty::before,.later .lines:empty::before{display:block;height:var(--row);line-height:var(--row);padding:0 3px;font-size:12px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week > .day.today .lines:empty::before{content:"오늘 할 일을 적어 보세요";color:color-mix(in srgb,var(--today) 60%,#9a9a96)}
+.week > .day:not(.today):hover .lines:empty::before{content:"＋ 할 일 추가";color:#b0b0ab}
+.later > .pool:hover .lines:empty::before{content:"＋ 날짜 없는 할 일 추가";color:#b0b0ab}
+html[data-theme=dark] .week > .day:not(.today):hover .lines:empty::before,html[data-theme=dark] .later > .pool:hover .lines:empty::before{color:#6c6c73}
+
+/* 2. 상단과 버튼: 강조색 한 점 */
+#mode{background:var(--today);color:#fff;box-shadow:0 4px 12px -5px color-mix(in srgb,var(--today) 80%,transparent)}
+nav button{transition:transform .3s var(--spring),background-color .15s}
+nav button:active{transform:scale(.9);transition-duration:.08s}
+#prev:hover,#next:hover{background:#0000000c;filter:none}
+html[data-theme=dark] #prev:hover,html[data-theme=dark] #next:hover{background:#ffffff14}
+
+/* 새 작업 버튼: 강조색으로 채우고, 올리면 ＋가 돌며 살짝 떠오름 */
+html[data-theme] #create,html[data-theme] .collections #create{background:var(--today);color:#fff;box-shadow:0 12px 26px -10px color-mix(in srgb,var(--today) 85%,transparent),0 2px 6px #0000001f;transition:transform .45s var(--spring),box-shadow .2s ease}
+#create:hover{filter:none;transform:translateY(-2px) rotate(90deg)}
+#create:active{transform:scale(.9);transition-duration:.08s}
+
+/* 왼쪽 메뉴: 지금 화면에 강조색 막대 */
+#side-rail [aria-current=page]::before{content:"";position:absolute;left:-4px;top:24%;bottom:24%;width:3px;border-radius:0 3px 3px 0;background:var(--today)}
+#side-rail button{transition:background-color .15s ease}
+
+/* 3. 월간 보기 */
+.dow b:nth-child(6){color:var(--sat)}.dow b:nth-child(7){color:var(--sun)}
+.calendar > .cell:nth-child(7n+6):not(.today) > b{color:var(--sat)}
+.calendar > .cell:nth-child(7n):not(.today) > b{color:var(--sun)}
+.month .cell{transition:background-color .15s ease}
+.month .cell:hover{background:color-mix(in srgb,var(--today) 5%,transparent)}
+.month .cell.today{background:color-mix(in srgb,var(--today) 7%,transparent)}
+.cell.today>b{box-shadow:0 4px 10px -4px color-mix(in srgb,var(--today) 80%,transparent)}
+
+/* 4. 칸반·우선순위 보드 카드 */
+.work-card{box-shadow:var(--card-shadow);transition:box-shadow .2s ease,transform .25s var(--spring)}
+.kanban-board .work-card:hover{box-shadow:var(--card-lift);transform:translateY(-1px)}
+.matrix-board .work-card{box-shadow:none}
+.matrix-board .work-column{box-shadow:var(--card-shadow)}
+
+/* 5. 편집 창·설정: 켜짐·선택 상태에 강조색 */
+html:not([data-theme=dark]) .active,html:not([data-theme=dark]) .primary{background:var(--today)!important;color:#fff}
+.switch.on,html[data-theme=dark] .switch.on{background:var(--today)}
+.panel input[type=checkbox]:checked{background:var(--today)}
+.subcheck input:checked+span{background:var(--today);border-color:var(--today)}
+.titleline .check[aria-pressed="true"] i{background:var(--today);border-color:var(--today)}
+.tools button:hover{background:var(--acc-soft);filter:none}
+
+/* 6. 집중·습관 화면: 진행 표시를 강조색으로 */
+.wk-dial .val,.wk-ring .val{stroke:var(--today)}
+.wk-dial.resting .val{stroke:var(--wk-sub)}
+.wk-ctrl button.main,.wk-add,.wk-primary,.soft-alert button.go{background:var(--today);color:#fff}
+.wk-bars .now span{background:var(--today)}
+.wk-bars .now small{color:var(--today)}
+.wk-cell.on{background:var(--today)}
+.wk-cell.now:not(.on){box-shadow:inset 0 0 0 1.5px var(--today)}
+.wk-stamp.o{background:var(--today);border-color:var(--today)}
+.wk-stamp.o::after{border-color:#fff}
+.chip[aria-pressed=true]{background:var(--today);color:#fff}
+.wk-dot.live{background:var(--today)}
+
+/* 7. 완료 순간의 작은 반응 (움직임 줄이기 설정이면 꺼짐) */
+@media(prefers-reduced-motion:no-preference){
+  .task.just-done .check{position:relative}
+  .task.just-done .check i{animation:wk-check-pop .45s var(--spring)}
+  .task.just-done .check::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;box-shadow:0 0 0 2px var(--today);pointer-events:none;animation:wk-check-ring .5s ease-out forwards}
+  .task.just-done .label{animation:wk-done-label .45s ease}
+  @keyframes wk-check-pop{0%{transform:scale(.55)}55%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @keyframes wk-check-ring{from{transform:scale(.6);opacity:.9}to{transform:scale(2.1);opacity:0}}
+  @keyframes wk-done-label{from{opacity:1}to{opacity:.42}}
+}
+
+/* 피드백 1: 날짜 밑 가로줄을 2px에서 1px로 얇게 (오늘 칸 포함) */
+.week .heading,.week > .day.today .heading{border-bottom-width:1px}
+
+/* 피드백 2: NONDATE 칸을 더 높게, 마지막 줄 아래에도 빈 줄을 남겨 눌러서 바로 추가할 수 있게 */
+.later > .pool{height:max(220px,34dvh)}
+.later .lines{padding-bottom:calc(var(--row) * 2)}
+/* 새 작업 버튼에 NONDATE 칸 아래쪽이 가리지 않도록 화면 끝에 여백 */
+#board:has(> .week){padding-bottom:96px}
+
+/* ===== v3: 입체감 강화. 배경이 하얘진 만큼 그림자와 얇은 테두리로 칸을 띄웁니다 ===== */
+:root{
+  --board-bg:#f9f9f7;
+  --card-shadow:0 0 0 1px #00000010,0 1px 2px #0000000f,0 6px 14px -6px #00000026;
+  --card-lift:0 0 0 1px #00000014,0 2px 4px #00000012,0 18px 34px -14px #00000045
+}
+/* 칸: 위쪽에 아주 얇은 빛, 아래로 갈수록 살짝 어두워지는 면 */
+.week > .day,.later > .pool{background:linear-gradient(to bottom,#fff,#fcfcfb);transition:box-shadow .25s ease,transform .3s var(--spring),background-color .22s ease}
+.week > .day:hover,.later > .pool:hover{transform:translateY(-2px)}
+/* 오늘: 다른 칸보다 한 층 위로 */
+.week > .day.today{transform:translateY(-3px);box-shadow:0 0 0 1.5px var(--acc-line),0 3px 6px -2px #00000014,0 22px 40px -18px color-mix(in srgb,var(--today) 75%,transparent)}
+.week > .day.today:hover{transform:translateY(-4px)}
+/* 할 일 줄: 올리면 종이 한 장이 떠오르듯 */
+.week .task:hover,.later .task:hover{box-shadow:0 1px 3px #00000014,0 0 0 1px #0000000a}
+/* 체크 상자: 안쪽 그림자, 완료하면 강조색 그림자 */
+.week .check i,.later .check i{box-shadow:inset 0 1px 1.5px #00000014}
+.week .done .check i,.later .done .check i,html[data-theme=dark] .week .done .check i,html[data-theme=dark] .later .done .check i{box-shadow:0 2px 6px -2px color-mix(in srgb,var(--today) 80%,transparent)}
+/* 상단 버튼도 살짝 띄움 */
+#prev,#next{box-shadow:0 0 0 1px #0000000d,0 2px 6px -3px #00000026;background:#fff}
+html[data-theme=dark] #prev,html[data-theme=dark] #next{background:#232327;box-shadow:0 0 0 1px #ffffff12}
+#mode{box-shadow:0 6px 14px -5px color-mix(in srgb,var(--today) 85%,transparent),0 1px 2px #0000001f}
+/* 다크 모드는 면 색을 그대로 두고 테두리 빛만 */
+html[data-theme=dark] .week > .day,html[data-theme=dark] .later > .pool{background:#1c1c1f}
+html[data-theme=dark] .week > .day.today{background:linear-gradient(to bottom,color-mix(in srgb,var(--today) 16%,#1c1c1f),#1c1c1f 55%)}
+html[data-theme=dark] .week .task:hover,html[data-theme=dark] .later .task:hover{box-shadow:0 0 0 1px #ffffff12}
+/* 끌어서 놓는 중인 칸은 움직이지 않게 */
+.week > .day.over,.later > .pool.over{transform:none}
+@media(prefers-reduced-motion:reduce){.week > .day,.later > .pool,.week > .day.today{transform:none!important}}
+
+/* v3.1: 오늘 칸 안쪽(글자 부분)에는 색을 입히지 않음. 테두리·제목·배지·그림자는 유지 */
+.week > .day.today{background:#fff}
+html[data-theme=dark] .week > .day.today{background:#1c1c1f}
+.week .task:hover,.later .task:hover,.week .task:focus-visible,.later .task:focus-visible{background:#0000000a}
+html[data-theme=dark] .week .task:hover,html[data-theme=dark] .later .task:hover,html[data-theme=dark] .week .task:focus-visible,html[data-theme=dark] .later .task:focus-visible{background:#ffffff0d}
+.week > .day.today .lines:empty::before{color:#a3a39f}
+
+/* 휴대폰: 카드 간격과 모서리를 조금 줄임 */
+@media(max-width:760px){
+  .week{gap:8px}
+  .week > .day,.later > .pool{border-radius:12px}
+  .later > .pool{height:max(240px,40dvh)}
+  #board:has(> .week){padding-bottom:110px}
+}
+
+/* v3.2 피드백 1: 오늘 칸만 혼자 떠 있지 않게. 다른 칸과 같은 높이·그림자, 강조색 테두리만 유지 */
+.week > .day.today{transform:none;box-shadow:0 0 0 1.5px var(--acc-line),var(--card-shadow)}
+.week > .day.today:hover{transform:translateY(-2px);box-shadow:0 0 0 1.5px var(--acc-line),var(--card-lift)}
+/* v3.2 피드백 4: 글자가 있는 면에는 그라데이션·강조색 바탕을 쓰지 않음 */
+.week > .day,.later > .pool{background:var(--day-card)}
+.week > .day.over,.later > .pool.over{background:var(--day-card)}
+.month .cell:hover{background:#00000008}
+.month .cell.today{background:transparent}
+.tools button:hover{background:#0000000a}
+html[data-theme=dark] .month .cell:hover{background:#ffffff0a}
+html[data-theme=dark] .tools button:hover{background:#ffffff0d}
+/* v3.2 피드백 5: '습관'·'아이젠하워 매트릭스' 같은 화면 제목을 아주 약간 굵게 (맑은 고딕은 Bold 위 굵기가 없어 얇은 외곽선으로 보탬) */
+#period:disabled{-webkit-text-stroke:.4px currentColor}
+/* 글자 대신 그린 작은 아이콘: 글자 크기를 따라가고 글자 색을 씀 */
+.glyph{display:inline-block;width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* v3.2 피드백 3: 집중 기록 (오늘 누적 시간, 일·주·월·년, 목표). 막대·칸에는 글자를 얹지 않음 */
+.fr-today{display:grid;gap:10px}
+.fr-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fr-head small{color:var(--wk-sub);font-size:13px;font-weight:600}
+.fr-link{min-height:30px;padding:4px 12px;border-radius:999px;background:var(--wk-ghost);color:var(--wk-ink);font-size:12px;font-weight:600}
+.fr-live{font-size:clamp(36px,4.4vw,50px);font-weight:800;letter-spacing:-1.5px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--wk-ink)}
+.fr-goal{display:grid;gap:6px;margin-bottom:12px}
+.fr-today .fr-goal{margin:0}
+.fr-bar{height:8px;border-radius:99px;background:var(--wk-track);overflow:hidden}
+.fr-bar i{display:block;height:100%;border-radius:inherit;background:var(--today);transition:width .5s var(--wk-ease)}
+.fr-goal small,.fr-sub{font-size:12px;color:var(--wk-sub)}
+.fr-edit{margin-top:2px}
+.fr-records{display:grid;gap:12px}
+.fr-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fr-nav b{font-size:14px;color:var(--wk-ink)}
+.fr-nav button{width:32px;height:32px;border-radius:50%;background:var(--wk-ghost);color:var(--wk-ink);font-size:17px;line-height:1}
+.fr-nav button:disabled{opacity:.3;cursor:default}
+.fr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fr-stats>div{padding:10px 12px;border-radius:14px;background:var(--wk-bg);min-width:0}
+.fr-stats small{display:block;color:var(--wk-sub);font-size:11px}
+.fr-stats b{display:block;font-size:15px;letter-spacing:-.3px;color:var(--wk-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-timeline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fr-time{display:grid;gap:3px}
+.fr-time>div{display:grid;grid-template-columns:18px repeat(6,1fr);gap:2px;align-items:center}
+.fr-time small{font-size:10px;color:var(--wk-sub);font-variant-numeric:tabular-nums}
+.fr-time i,.fr-cal i,.fr-legend i{display:block;background:var(--wk-cell)}
+.fr-time i{height:10px;border-radius:2px}
+.fr-records i[data-l="1"]{background:color-mix(in srgb,var(--today) 28%,var(--wk-cell))}
+.fr-records i[data-l="2"]{background:color-mix(in srgb,var(--today) 52%,var(--wk-cell))}
+.fr-records i[data-l="3"]{background:color-mix(in srgb,var(--today) 76%,var(--wk-cell))}
+.fr-records i[data-l="4"]{background:var(--today)}
+.fr-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.fr-dow{text-align:center;font-size:10px;color:var(--wk-sub)}
+.fr-cal button{display:grid;justify-items:center;gap:3px;padding:4px 0;border-radius:9px;transition:background .15s}
+.fr-cal button:hover:not(:disabled){background:#0000000a}
+.fr-cal button:disabled{cursor:default;opacity:.45}
+.fr-cal small{font-size:10px;color:var(--wk-sub);font-variant-numeric:tabular-nums}
+.fr-cal .now small{color:var(--wk-ink);font-weight:800}
+.fr-cal i{width:min(100%,26px);aspect-ratio:1;border-radius:6px}
+.fr-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:0;font-size:10px;color:var(--wk-sub)}
+.fr-legend i{width:10px;height:10px;border-radius:3px}
+.fr-legend span{margin:0 2px}
+.fr-bars{height:120px}
+.fr-bars span{background:color-mix(in srgb,var(--today) 35%,var(--wk-track))}
+.fr-unit{margin:-6px 0 0;text-align:right;font-size:10px;color:var(--wk-sub)}
+.fr-list{max-height:220px;overflow:auto}
+.fr-empty{text-align:center;padding:6px 0}
+html[data-theme=dark] .fr-cal button:hover:not(:disabled){background:#ffffff0d}
+@media(max-width:420px){.fr-timeline{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.fr-bar i{transition:none}}
+
+/* v3.3: 화면 전환을 차분하게. 이전·다음은 화면 전체가 미끄러지지 않고 살짝(12px) 밀리며 바뀌고, 화면 전환은 짧은 페이드 한 번만 */
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-group(planner-page),::view-transition-group(planner-panel),::view-transition-group(planner-period){animation-duration:140ms}
+  ::view-transition-old(planner-page),::view-transition-old(planner-period),::view-transition-old(planner-panel){animation:scene-out 110ms ease-out both}
+  ::view-transition-new(planner-page),::view-transition-new(planner-period),::view-transition-new(planner-panel){animation:scene-in 140ms ease-out both}
+  :root[data-motion-direction=next]{--swipe-start:12px;--swipe-end:-12px}
+  :root[data-motion-direction=previous]{--swipe-start:-12px;--swipe-end:12px}
+  :root:is([data-motion-direction=next],[data-motion-direction=previous])::view-transition-group(planner-page){animation-duration:180ms}
+  :root:is([data-motion-direction=next],[data-motion-direction=previous])::view-transition-old(planner-page){animation:wk-calm-leave 120ms ease-in both}
+  :root:is([data-motion-direction=next],[data-motion-direction=previous])::view-transition-new(planner-page){animation:wk-calm-enter 180ms ease-out both}
+  @keyframes wk-calm-leave{from{opacity:1;transform:none}to{opacity:0;transform:translateX(var(--swipe-end))}}
+  @keyframes wk-calm-enter{from{opacity:0;transform:translateX(var(--swipe-start))}to{opacity:1;transform:none}}
+}
+/* 집중·습관 화면이 처음 열릴 때 한 번 더 페이드되던 것을 없앰 (전환 페이드와 겹쳐 두 번 깜빡였음) */
+.wk-enter{animation:none}
